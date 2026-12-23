@@ -25,6 +25,7 @@ enum {
     HUD_SET_SCREEN = 0x06, // [2] маска, [3] режим, [4] 1 = запам'ятати, [5] 1 = без підказки
     HUD_CLEAR      = 0x07, // [2] маска: прибрати картинку
     HUD_SET_OFF    = 0x08, // [2] 1 = вимкнути екрани, [3] 1 = запам'ятати
+    HUD_LANG       = 0x09, // [2] розкладка ПК: 0 інша, 1 EN, 2 UA
 };
 
 enum { TARGET_MAIN = 1, TARGET_SIDE = 2 };
@@ -160,6 +161,9 @@ bool process_record_screens(uint16_t keycode, keyrecord_t *record) {
 
 /* ------------------------------------------------------ зв'язок із corne-hud */
 
+// Розкладка клавіш може замінити, щоб знати мову ПК.
+__attribute__((weak)) void host_language(uint8_t lang) {}
+
 void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
     if (length < 32 || data[0] != HUD_CMD) {
         data[0] = id_unhandled;
@@ -210,6 +214,9 @@ void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
         case HUD_CLEAR:
             if (mask & TARGET_MAIN) main_has_image = false;
             if (mask & TARGET_SIDE) shared.has_image = 0;
+            break;
+        case HUD_LANG:
+            host_language(data[2]);
             break;
         case HUD_SET_OFF:
             shared.screens_off = data[2] ? 1 : 0;

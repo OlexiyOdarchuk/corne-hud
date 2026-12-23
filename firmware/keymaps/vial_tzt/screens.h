@@ -11,3 +11,4 @@ enum screen_keycodes {
 };
 
 bool process_record_screens(uint16_t keycode, keyrecord_t *record);
+void host_language(uint8_t lang);
