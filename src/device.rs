@@ -27,6 +27,7 @@ pub const COMMIT: u8 = 0x05;
 pub const SET_SCREEN: u8 = 0x06;
 pub const CLEAR: u8 = 0x07;
 pub const SET_OFF: u8 = 0x08;
+pub const LANG: u8 = 0x09;
 
 pub type Packet = [u8; 32];
 

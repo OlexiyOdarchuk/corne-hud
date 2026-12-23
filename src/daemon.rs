@@ -194,6 +194,7 @@ pub fn run() -> Result<(), String> {
     let mut next_info = Instant::now();
     let mut next_hello = Instant::now();
     let mut text_sent: Option<(String, Instant)> = None;
+    let mut lang_sent: Option<u64> = None;
     let mut paused = false;
     let mut next_check = Instant::now();
 
@@ -229,6 +230,7 @@ pub fn run() -> Result<(), String> {
                         }
                     }
                     text_sent = None;
+                    lang_sent = None;
                     next_info = now;
                     dev = Some(d);
                 }
@@ -256,6 +258,7 @@ pub fn run() -> Result<(), String> {
                     next_info = now;
                     next_hello = now;
                     text_sent = None;
+                    lang_sent = None;
                     state.lock().unwrap().status.paused = false;
                     eprintln!("corne-hud: {}", t!("log.resumed"));
                 }
@@ -270,6 +273,7 @@ pub fn run() -> Result<(), String> {
                 &mut next_info,
                 &mut next_hello,
                 &mut text_sent,
+                &mut lang_sent,
                 &mut cpu,
                 &music,
                 &layout,
@@ -302,6 +306,7 @@ fn tick(
     next_info: &mut Instant,
     next_hello: &mut Instant,
     text_sent: &mut Option<(String, Instant)>,
+    lang_sent: &mut Option<u64>,
     cpu: &mut sysinfo::Cpu,
     music: &Mutex<Option<sysinfo::Track>>,
     layout: &Mutex<sysinfo::Layout>,
@@ -373,6 +378,11 @@ fn tick(
         (l.name.clone(), l.seq)
     };
     st.status.layout = name.clone();
+    // Прошивка з «розумними» символами має знати мову ПК; стара відповість «невідома команда».
+    if !name.is_empty() && *lang_sent != Some(seq) {
+        d.send(&device::packet(device::LANG, &[lang_code(&name)]))?;
+        *lang_sent = Some(seq);
+    }
     if layout_seen.replace(seq).is_some_and(|old| old != seq) && st.status.settings.layout_flash && !name.is_empty() {
         start_flash(d, st, &name, now)?;
     }
@@ -421,6 +431,15 @@ fn tick(
         }
     }
     Ok(())
+}
+
+/// Байт мови для команди LANG: 1 — EN, 2 — UA, 0 — інша.
+fn lang_code(name: &str) -> u8 {
+    match name {
+        "EN" => 1,
+        "UA" => 2,
+        _ => 0,
+    }
 }
 
 fn quiet_screen_packet(i: usize, screen: Screen) -> Packet {
@@ -639,4 +658,15 @@ fn handle(req: Request, state: &Mutex<State>) -> Response {
         }
     }
     Response::Ok
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn lang_code_knows_only_english_and_ukrainian() {
+        assert_eq!(super::lang_code("EN"), 1);
+        assert_eq!(super::lang_code("UA"), 2);
+        assert_eq!(super::lang_code("RU"), 0);
+        assert_eq!(super::lang_code(""), 0);
+    }
 }
