@@ -77,6 +77,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.4.0" date="2026-12-23">
+      <description>
+        <p>The keyboard now learns the current layout of the computer, for firmware that adapts to it.</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-11-17">
       <description>
         <p>English interface, Windows and macOS builds, Linux packages (deb, rpm, AppImage, Flatpak).</p>
